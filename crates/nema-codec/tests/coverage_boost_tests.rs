@@ -437,20 +437,22 @@ else:
     fs::write(bin_dir.join("nema"), "# bin placeholder").unwrap();
     let generic_path = bin_dir.join(if cfg!(windows) { "nema.bat" } else { "nema.sh" });
     #[cfg(windows)]
-    fs::write(
-        &generic_path,
-        "@echo off\r\npython -c \\"import sys, json; _=sys.stdin.read(); print(json.dumps({'nodes':['A'],'edges':['E']}))\\"\r\n",
-    )
-    .unwrap();
+    {
+        let script = r#"@echo off
+echo {"nodes":["A"],"edges":["E"]}
+"#
+        .replace('\n', "\r\n");
+        fs::write(&generic_path, script).unwrap();
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
 
-        fs::write(
-            &generic_path,
-            "#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{\\"nodes\\":[\\"A\\"],\\"edges\\":[\\"E\\"]}'\n",
-        )
-        .unwrap();
+        let script = r#"#!/bin/sh
+cat >/dev/null
+printf '%s\\n' '{"nodes":["A"],"edges":["E"]}'
+"#;
+        fs::write(&generic_path, script).unwrap();
         let mut permissions = fs::metadata(&generic_path).unwrap().permissions();
         permissions.set_mode(0o755);
         fs::set_permissions(&generic_path, permissions).unwrap();
