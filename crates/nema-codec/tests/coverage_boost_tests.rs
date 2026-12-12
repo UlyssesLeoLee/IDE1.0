@@ -450,7 +450,7 @@ echo {"nodes":["A"],"edges":["E"]}
 
         let script = r#"#!/bin/sh
 cat >/dev/null
-printf '%s\\n' '{"nodes":["A"],"edges":["E"]}'
+printf '%s\n' '{"nodes":["A"],"edges":["E"]}'
 "#;
         fs::write(&generic_path, script).unwrap();
         let mut permissions = fs::metadata(&generic_path).unwrap().permissions();
