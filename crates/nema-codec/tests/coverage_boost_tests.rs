@@ -435,11 +435,18 @@ else:
     // Create bin/nema dummy for discover_candidates binary detection + .bat wrapper for execution
     fs::write(bin_dir.join("nema"), "# bin placeholder").unwrap();
     let bat_path = bin_dir.join("nema.bat");
-    fs::write(
-        &bat_path,
-        "@echo off\r\npython -c \"import sys, json; _=sys.stdin.read(); print(json.dumps({'nodes':['A'],'edges':['E']}))\"\r\n",
-    )
-    .unwrap();
+    #[cfg(windows)]
+    let bat_script = "@echo off\r\necho {\\"nodes\\":[\\"A\\"],\\"edges\\":[\\"E\\"]}\r\n";
+    #[cfg(unix)]
+    let bat_script = "#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{\\"nodes\\":[\\"A\\"],\\"edges\\":[\\"E\\"]}'\n";
+    fs::write(&bat_path, bat_script).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut permissions = fs::metadata(&bat_path).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&bat_path, permissions).unwrap();
+    }
 
     // 1. discover_candidates with project root + NEMA_INTERPRETER env var
     std::env::set_var("NEMA_INTERPRETER", &native_py);
