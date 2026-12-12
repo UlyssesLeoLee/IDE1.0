@@ -442,7 +442,7 @@ echo {"nodes":["A"],"edges":["E"]}
     #[cfg(unix)]
     let bat_script = r#"#!/bin/sh
 cat >/dev/null
-printf '%s\\n' '{"nodes":["A"],"edges":["E"]}'
+printf '%s\n' '{"nodes":["A"],"edges":["E"]}'
 "#;
     fs::write(&bat_path, bat_script).unwrap();
     #[cfg(unix)]
