@@ -483,7 +483,26 @@ fn probe_generic_binary(target: &str, runner: &str) -> Result<ProbeReport, Strin
         c.arg(target);
         c
     } else {
-        Command::new(target)
+        #[cfg(windows)]
+        {
+            let is_batch = Path::new(target)
+                .extension()
+                .and_then(|extension| extension.to_str())
+                .is_some_and(|extension| {
+                    extension.eq_ignore_ascii_case("bat") || extension.eq_ignore_ascii_case("cmd")
+                });
+            if is_batch {
+                let mut c = Command::new("cmd.exe");
+                c.arg("/D").arg("/S").arg("/C").arg(target);
+                c
+            } else {
+                Command::new(target)
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            Command::new(target)
+        }
     };
 
     // 先尝试通过 stdin 喂入测试用例
