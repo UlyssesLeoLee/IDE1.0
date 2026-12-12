@@ -432,14 +432,29 @@ else:
     let no_view_py = cli_pkg.join("no_view.py");
     fs::write(&no_view_py, "X = 1\n").unwrap();
 
-    // Create bin/nema dummy for discover_candidates binary detection + .bat wrapper for execution
+    // Keep candidate discovery deterministic, but use a host-executable wrapper
+    // for the generic stdin/stdout protocol test on each CI platform.
     fs::write(bin_dir.join("nema"), "# bin placeholder").unwrap();
-    let bat_path = bin_dir.join("nema.bat");
+    let generic_path = bin_dir.join(if cfg!(windows) { "nema.bat" } else { "nema.sh" });
+    #[cfg(windows)]
     fs::write(
-        &bat_path,
-        "@echo off\r\npython -c \"import sys, json; _=sys.stdin.read(); print(json.dumps({'nodes':['A'],'edges':['E']}))\"\r\n",
+        &generic_path,
+        "@echo off\r\npython -c \\"import sys, json; _=sys.stdin.read(); print(json.dumps({'nodes':['A'],'edges':['E']}))\\"\r\n",
     )
     .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        fs::write(
+            &generic_path,
+            "#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{\\"nodes\\":[\\"A\\"],\\"edges\\":[\\"E\\"]}'\n",
+        )
+        .unwrap();
+        let mut permissions = fs::metadata(&generic_path).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&generic_path, permissions).unwrap();
+    }
 
     // 1. discover_candidates with project root + NEMA_INTERPRETER env var
     std::env::set_var("NEMA_INTERPRETER", &native_py);
@@ -462,7 +477,7 @@ else:
     assert!(rep_cli.success, "cli probe err: {:?}", rep_cli.error);
     assert_eq!(rep_cli.protocol, InterpreterProtocol::OfficialCliRender);
 
-    let rep_gen = probe_interpreter(&bat_path.to_string_lossy(), Some("custom_bat"));
+    let rep_gen = probe_interpreter(&generic_path.to_string_lossy(), Some("direct"));
     assert!(rep_gen.success, "bat probe err: {:?}", rep_gen.error);
     assert_eq!(rep_gen.protocol, InterpreterProtocol::GenericJsonAstStdin);
     assert_eq!(rep_gen.sample_ast_domains, 1);
@@ -497,7 +512,7 @@ else:
 
     let cfg_gen = InterpreterConfig {
         enabled: true,
-        path: bat_path.to_string_lossy().to_string(),
+        path: generic_path.to_string_lossy().to_string(),
         runner: "direct".into(),
         protocol: InterpreterProtocol::GenericJsonAstStdin,
         metadata: InterpreterMetadata::default(),
