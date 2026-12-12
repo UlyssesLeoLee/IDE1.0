@@ -39,6 +39,15 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Enforce agent context budget
+        shell: pwsh
+        run: |
+          $path = "AGENTS.md"
+          if (-not (Test-Path $path)) { throw "Missing root AGENTS.md" }
+          $bytes = (Get-Item $path).Length
+          if ($bytes -gt 8192) { throw "AGENTS.md is $bytes bytes; limit is 8192." }
+          Write-Host "AGENTS.md context budget: $bytes / 8192 bytes"
+
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
