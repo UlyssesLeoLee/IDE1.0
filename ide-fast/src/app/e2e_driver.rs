@@ -472,9 +472,11 @@ impl App {
                 self.side.grep.o.folders = search_root.display().to_string();
                 self.grep_start();
                 let cur_doc = &self.docs[self.active];
-                if !cur_doc.grep_result || cur_doc.name != "Grep 结果" {
+                // The visible tab title is localized (for example, "Grep Results" on English runners).
+                // The semantic marker is the stable contract: the active document must be the read-only grep result.
+                if !cur_doc.grep_result {
                     return Err(format!(
-                        "grep_start 未默认在主编辑区打开并激活 `Grep 结果` 标签页: active_name={}",
+                        "grep_start 未在主编辑区打开并激活 Grep 结果标签页: active_name={}",
                         cur_doc.name
                     ));
                 }
