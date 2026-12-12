@@ -838,6 +838,13 @@ mod tests {
         let g = crate::i18n::TEST_LOCK
             .lock()
             .unwrap_or_else(|e| e.into_inner());
+        struct RestoreLang(crate::i18n::Lang);
+        impl Drop for RestoreLang {
+            fn drop(&mut self) {
+                crate::i18n::set(self.0);
+            }
+        }
+        let _restore_lang = RestoreLang(crate::i18n::cur());
         let dir = std::env::temp_dir().join(format!("ide_e2e_drv_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -886,6 +893,9 @@ mod tests {
 
         let driver = E2eDriver::load(&plan_path).unwrap();
         let mut app = App::build(vec![], None, Trace::new(), Settings::default(), false);
+        // This E2E contract asserts the Chinese default label; do not inherit
+        // the CI runner's host locale (for example, en-US on Windows).
+        crate::i18n::set(crate::i18n::Lang::Zh);
         app.attach_e2e_driver(driver);
         let ctx = egui::Context::default();
         for _ in 0..22 {
