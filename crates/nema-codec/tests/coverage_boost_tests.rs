@@ -436,9 +436,14 @@ else:
     fs::write(bin_dir.join("nema"), "# bin placeholder").unwrap();
     let bat_path = bin_dir.join("nema.bat");
     #[cfg(windows)]
-    let bat_script = "@echo off\r\necho {\\"nodes\\":[\\"A\\"],\\"edges\\":[\\"E\\"]}\r\n";
+    let bat_script = r#"@echo off
+echo {"nodes":["A"],"edges":["E"]}
+"#;
     #[cfg(unix)]
-    let bat_script = "#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{\\"nodes\\":[\\"A\\"],\\"edges\\":[\\"E\\"]}'\n";
+    let bat_script = r#"#!/bin/sh
+cat >/dev/null
+printf '%s\\n' '{"nodes":["A"],"edges":["E"]}'
+"#;
     fs::write(&bat_path, bat_script).unwrap();
     #[cfg(unix)]
     {
